@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Tests</title>
+<style>
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 2rem; }
+  .failed { color: #b00020; font-weight: bold; }
+</style>
+<h1 id="summary">The tests did not run. See the browser console.</h1>
+<ul id="results"></ul>
+
+<script src="words.js"></script>
+<script src="schedule.js"></script>
+<script>
+  const MINUTE = 60_000;
+  const NOW = 1_000_000_000_000;
+  const list = [{ fr: "a" }, { fr: "b" }, { fr: "c" }];
+  let failures = 0;
+
+  function test(name, check) {
+    let problem = "";
+    try { check(); } catch (error) { problem = error.message; failures++; }
+    const line = document.createElement("li");
+    line.textContent = problem ? `${name}: ${problem}` : name;
+    line.className = problem ? "failed" : "";
+    results.append(line);
+  }
+
+  function equal(actual, expected) {
+    const [a, b] = [actual, expected].map((value) => JSON.stringify(value));
+    if (a !== b) throw new Error(`expected ${b}, got ${a}`);
+  }
+
+  // Vocabulary
+
+  test("every word has French and Polish", () => {
+    equal(WORDS.filter((word) => !word.fr?.trim() || !word.pl?.trim()), []);
+  });
+
+  test("no Polish meaning appears twice, so a Polish question has one answer", () => {
+    const meanings = WORDS.flatMap(({ pl }) => pl.split(", "));
+    equal(meanings.filter((meaning, i) => meanings.indexOf(meaning) !== i), []);
+  });
+
+  test("no French word appears twice", () => {
+    const all = WORDS.map((word) => word.fr);
+    equal(all.filter((fr, index) => all.indexOf(fr) !== index), []);
+  });
+
+  // Marking
+
+  test("a missed word returns after the chosen wait", () => {
+    equal(mark(false, 5, NOW), { known: false, due: NOW + 5 * MINUTE });
+  });
+
+  test("a known word returns after ten times the chosen wait", () => {
+    equal(mark(true, 5, NOW), { known: true, due: NOW + 50 * MINUTE });
+  });
+
+  // Choosing the next word
+
+  test("new words come in list order", () => {
+    equal(nextWord(list, {}, NOW).fr, "a");
+  });
+
+  test("shuffling mixes the subjects without losing a word", () => {
+    const mixed = shuffle(WORDS);
+    equal(mixed.map((word) => word.fr).sort(), WORDS.map((word) => word.fr).sort());
+    equal(new Set(mixed.slice(0, 30).map((word) => word.theme)).size > 3, true);
+  });
+
+  test("a due word comes before new words", () => {
+    equal(nextWord(list, { c: mark(false, 1, NOW - 2 * MINUTE) }, NOW).fr, "c");
+  });
+
+  test("the word that has waited longest comes first", () => {
+    const progress = {
+      a: { known: false, due: NOW - 1 },
+      b: { known: true, due: NOW - 2 },
+      c: { known: false, due: NOW - 1 },
+    };
+    equal(nextWord(list, progress, NOW).fr, "b");
+  });
+
+  test("a word stays away until it is due, then returns", () => {
+    const progress = { a: mark(false, 1, NOW) };
+    equal(nextWord([{ fr: "a" }], progress, NOW + MINUTE - 1), undefined);
+    equal(nextWord([{ fr: "a" }], progress, NOW + MINUTE).fr, "a");
+  });
+
+  test("the next due time ignores words no longer in the list", () => {
+    const progress = { a: { due: NOW + 9 }, b: { due: NOW + 5 }, gone: { due: NOW + 1 } };
+    equal(nextDue(list, progress), NOW + 5);
+  });
+
+  // Skipping
+
+  test("skipped words come last, the earliest skipped first", () => {
+    const progress = { a: skip(undefined, NOW - 2), b: skip(undefined, NOW - 1) };
+    equal(nextWord(list, progress, NOW).fr, "c");
+    equal(nextWord(list.slice(0, 2), progress, NOW).fr, "a");
+  });
+
+  test("skipping keeps a word's state, and marking ends the skip", () => {
+    equal(skip({ known: true, due: NOW }, NOW + 1), { known: true, due: NOW, skipped: NOW + 1 });
+    equal("skipped" in mark(true, 1, NOW), false);
+  });
+
+  // Waits
+
+  test("the four waits are 1 minute, 5 minutes, 1 hour and 1 day", () => {
+    equal(WAITS, [1, 5, 60, 1440]);
+    equal(WAITS.map(formatWait), ["1 min", "5 min", "1 hour", "1 day"]);
+  });
+
+  test("the waits for known words read well too", () => {
+    const known = WAITS.map((wait) => formatWait(wait * KNOWN_FACTOR));
+    equal(known, ["10 min", "50 min", "10 hours", "10 days"]);
+  });
+
+  test("a countdown rounds up and ends in seconds", () => {
+    equal([90, 1.5, 0.5].map(formatWait), ["2 hours", "2 min", "30 seconds"]);
+  });
+
+  summary.textContent = failures ? `${failures} failed` : `All ${results.children.length} passed`;
+</script>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rue, ulica: French words with their Polish translation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <h1><span lang="fr">Rue</span>, <span lang="pl">ulica</span></h1>
+      <p id="counts"></p>
+    </div>
+
+    <!-- The train moves from Paris to Warsaw as more words are known. -->
+    <div class="route" aria-hidden="true">
+      <svg class="landmark" viewBox="0 0 60 100">
+        <path d="M28 0h4l2 26 5 28 13 46H40Q38 78 30 78T20 100H8L21 54 26 26Z"/>
+        <path d="M18 50H42V56H18ZM22 25H38V30H22Z"/>
+      </svg>
+      <svg class="landmark" viewBox="0 0 90 100">
+        <path d="M44 0h2l3 20H41ZM36 20H54V34H60V74H70V60H86V100H4V60H20V74H30V34H36Z"/>
+      </svg>
+      <div class="track">
+        <svg id="train" viewBox="0 0 220 62">
+          <path class="coupling" d="M60 44H142"/>
+          <g class="carriage"><rect x="2" y="12" width="62" height="38" rx="10"/><rect x="71" y="12" width="62" height="38" rx="10"/></g>
+          <path class="engine" d="M140 50V22Q140 12 150 12H174Q206 14 217 41 219 50 210 50Z"/>
+          <path class="stripe" d="M2 38H64V43H2ZM71 38H133V43H71ZM140 38H215.5L217.3 43H140Z"/>
+          <path class="window" d="M13 19h8q3 0 3 3v7q0 3-3 3h-8q-3 0-3-3v-7q0-3 3-3ZM29 19h8q3 0 3 3v7q0 3-3 3h-8q-3 0-3-3v-7q0-3 3-3ZM45 19h8q3 0 3 3v7q0 3-3 3h-8q-3 0-3-3v-7q0-3 3-3ZM82 19h8q3 0 3 3v7q0 3-3 3h-8q-3 0-3-3v-7q0-3 3-3ZM98 19h8q3 0 3 3v7q0 3-3 3h-8q-3 0-3-3v-7q0-3 3-3ZM114 19h8q3 0 3 3v7q0 3-3 3h-8q-3 0-3-3v-7q0-3 3-3ZM151 19h8q3 0 3 3v7q0 3-3 3h-8q-3 0-3-3v-7q0-3 3-3ZM173 19h4q14 1 22 11 1 2-2 2H173q-3 0-3-3v-7q0-3 3-3Z"/>
+          <g class="wheel"><circle cx="17" cy="53" r="7"/><circle cx="49" cy="53" r="7"/><circle cx="86" cy="53" r="7"/><circle cx="118" cy="53" r="7"/><circle cx="156" cy="53" r="7"/><circle cx="194" cy="53" r="7"/></g>
+        </svg>
+      </div>
+      <span class="stop">Paris</span>
+      <span class="stop">Warszawa</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Both sides are always in the page, so screen readers get #spoken instead. -->
+    <div id="deck" class="deck" aria-hidden="true">
+      <div class="cheer">
+        <img id="dog" alt="">
+        <p id="bubble" lang="fr"></p>
+      </div>
+      <div id="card" class="card">
+        <div class="side french" lang="fr">
+          <p class="theme"></p>
+          <p class="word"></p>
+        </div>
+        <div class="side polish" lang="pl">
+          <p class="theme"></p>
+          <p class="word"></p>
+        </div>
+      </div>
+    </div>
+    <p id="spoken" class="visually-hidden" aria-live="polite"></p>
+
+    <div id="actions" class="actions">
+      <button id="turn" class="strong">Show the Polish</button>
+      <button id="missed">I didn't know it <small></small></button>
+      <button id="known">I knew it <small></small></button>
+      <button id="skip" class="quiet">Skip</button>
+    </div>
+    <p id="notice" class="notice" role="status"></p>
+    <p id="rest" class="rest"></p>
+
+    <fieldset>
+      <legend>Repeat missed words after</legend>
+      <div id="waits" class="waits"></div>
+      <p>Words you knew wait ten times longer.</p>
+    </fieldset>
+  </main>
+
+  <script src="words.js"></script>
+  <script src="schedule.js"></script>
+  <script src="cheer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
