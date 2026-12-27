@@ -3,10 +3,14 @@
 const STORAGE_KEY = "rue-ulica";
 const GOODBYE = { fr: "à bientôt", pl: "do zobaczenia", theme: { fr: "Pause", pl: "Przerwa" } };
 
-const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? { wait: 5, progress: {} };
-const words = shuffle(WORDS);
+const LANGUAGE = { fr: "French", pl: "Polish" };
+
+let saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? { wait: 5, progress: {} };
+saved.cardsToType ??= countDown();
+let today; // The words of the day.
 let word; // The word on the card, or undefined when none is due.
 let asked = "fr"; // The language the card asks in, "fr" or "pl".
+let typing = false; // Whether the card asks to type the answer.
 let turned = false; // Whether the answer is showing.
 
 const $ = (selector) => document.querySelector(selector);
@@ -15,36 +19,66 @@ function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
 }
 
+function openDay() {
+  const date = new Date().toDateString();
+  if (saved.day?.date !== date) {
+    saved = startDay(WORDS, saved, date);
+    save();
+  }
+  today = saved.day.words.flatMap((fr) => WORDS.find((word) => word.fr === fr) ?? []);
+}
+
 function showNext() {
-  word = nextWord(words, saved.progress, Date.now());
+  openDay();
+  const next = nextWord(today, saved.progress, Date.now());
+  const toType = next && saved.cardsToType === 1 && wordToType(today, saved.progress, word);
+  typing = Boolean(toType);
+  word = toType || next;
   asked = word ? shuffle(["fr", "pl"])[0] : "fr";
   turned = false;
+  $("#typed").value = "";
   $("#card").classList.add("instant"); // Turning back slowly would reveal the next answer.
   draw();
 }
 
 function turn() {
   if (!word) return;
+  typing = false;
   turned = !turned;
   $("#card").classList.remove("instant");
   draw();
 }
 
-function answer(known) {
-  throwCard(known ? 1 : -1);
-  if (known) cheer();
-  saved.progress[word.fr] = mark(known, saved.wait, Date.now());
+function moveOn(entry, direction) {
+  throwCard(direction);
+  saved.progress[word.fr] = entry;
+  saved.cardsToType = countDown(saved.cardsToType);
   save();
   showNext();
 }
 
+function answer(known) {
+  if (known) cheer();
+  moveOn(mark(known, saved.wait, Date.now()), known ? 1 : -1);
+}
+
 function skipWord(direction) {
   const before = word;
-  throwCard(direction);
-  saved.progress[word.fr] = skip(saved.progress[word.fr], Date.now());
-  save();
-  showNext();
+  moveOn(skip(saved.progress[word.fr], Date.now()), direction);
   if (word === before) $("#notice").textContent = "This is the only word to review right now.";
+}
+
+// A right answer counts as known at once. For any other, the learner sees the answer and decides.
+function checkTyped(event) {
+  event.preventDefault();
+  const typed = $("#typed").value;
+  if (isRight(typed, word[otherLanguage()])) return answer(true);
+  turn();
+  $("#notice").textContent = `Not quite. You typed “${typed.trim()}”.`;
+}
+
+function otherLanguage() {
+  return asked === "fr" ? "pl" : "fr";
 }
 
 // Long words get smaller letters. The size is based on the longest line once the text is split
@@ -118,7 +152,7 @@ function endDrag(event) {
 function draw() {
   const focused = document.activeElement;
   const { fr, pl, theme } = word ?? GOODBYE;
-  const other = asked === "fr" ? "pl" : "fr";
+  const other = otherLanguage();
   const shown = turned ? other : asked;
 
   $("#card").classList.toggle("polish-up", shown === "pl");
@@ -133,28 +167,42 @@ function draw() {
     $("#spoken").textContent = spoken;
   }
 
-  $("#turn").textContent = other === "pl" ? "Show the Polish" : "Show the French";
+  $("#typing").hidden = !typing;
+  // Repeats the word, because a phone's keyboard can push the card out of view.
+  $("#typing label").textContent = `“${asked === "fr" ? fr : pl}” in ${LANGUAGE[other]}`;
+  $("#typed").lang = other;
+  $("#turn").textContent = `Show the ${LANGUAGE[other]}`;
+  $("#turn").className = typing ? "quiet" : "strong";
   $("#turn").hidden = !word || turned;
   $("#missed").hidden = $("#known").hidden = !turned;
   $("#skip").hidden = !word;
-  $("#missed small").textContent = `Returns in ${formatWait(saved.wait)}`;
-  $("#known small").textContent = `Returns in ${formatWait(saved.wait * KNOWN_FACTOR)}`;
+  const now = Date.now();
+  const returnsToday = (known) => mark(known, saved.wait, now).due < endOfDay(now);
+  $("#missed small").textContent =
+    returnsToday(false) ? `Returns in ${formatWait(saved.wait)}` : "Returns tomorrow";
+  $("#known small").textContent =
+    returnsToday(true) ? `Returns in ${formatWait(saved.wait * KNOWN_FACTOR)}` : "Done for today";
 
   $("#waits").style.setProperty("--chosen", WAITS.indexOf(saved.wait));
+
+  const isKnown = ({ fr }) => saved.progress[fr]?.known;
+  const knownToday = today.filter((one) => isKnown(one) && saved.progress[one.fr].due).length;
+  const known = WORDS.filter(isKnown).length;
+  $("#counts").textContent = `${knownToday} of ${today.length} today, ${known} known`;
+  $("#train").style.setProperty("--progress", knownToday / today.length);
 
   $("#notice").textContent = "";
   $("#rest").hidden = Boolean(word);
   if (!word) {
-    const minutes = (nextDue(words, saved.progress) - Date.now()) / 60_000;
-    $("#rest").textContent = `Nothing to review. The next word returns in ${formatWait(minutes)}.`;
+    const due = nextDue(today, saved.progress);
+    const done = knownToday === today.length;
+    $("#rest").textContent = [
+      done ? "You know all of today's words." : "Nothing to review right now.",
+      due < endOfDay(now) ? `The next one returns in ${formatWait((due - now) / 60_000)}.` : "New words come tomorrow.",
+    ].join(" ");
   }
 
-  const count = (known) => words.filter(({ fr }) => saved.progress[fr]?.known === known).length;
-  $("#counts").textContent =
-    `${count(true)} known, ${count(false)} learning, ${count(undefined)} new`;
-  $("#train").style.setProperty("--progress", count(true) / words.length);
-
-  if (focused.hidden) $("#actions button:not([hidden])")?.focus();
+  if (focused.closest("[hidden]")) $("#actions :is(input, button):not([hidden], [hidden] *)")?.focus();
 }
 
 $("#waits").innerHTML = WAITS.map((wait) => `
@@ -169,11 +217,16 @@ $("#waits").addEventListener("change", (event) => {
   draw();
 });
 
-$("#card").addEventListener("click", () => { if (Math.abs(dragged) < TAP_DISTANCE) turn(); });
+$("#card").addEventListener("click", () => {
+  if (Math.abs(dragged) >= TAP_DISTANCE) return;
+  if (typing) $("#typed").focus();
+  else turn();
+});
 $("#card").addEventListener("pointerdown", startDrag);
 $("#card").addEventListener("pointermove", drag);
 $("#card").addEventListener("pointerup", endDrag);
 $("#card").addEventListener("pointercancel", endDrag);
+$("#typing").addEventListener("submit", checkTyped);
 $("#turn").addEventListener("click", turn);
 $("#missed").addEventListener("click", () => answer(false));
 $("#known").addEventListener("click", () => answer(true));

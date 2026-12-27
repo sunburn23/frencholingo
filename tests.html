@@ -122,6 +122,93 @@
     equal([90, 1.5, 0.5].map(formatWait), ["2 hours", "2 min", "30 seconds"]);
   });
 
+  // The day's words
+
+  const entries = (words, entry) => Object.fromEntries(words.map(({ fr }) => [fr, entry]));
+  const howMany = (words, frs) => words.filter(({ fr }) => frs.includes(fr)).length;
+  const firstDay = WORDS.slice(0, 30);
+  const secondDay = (progress) =>
+    startDay(WORDS, { wait: 5, progress, day: { date: "Mon", words: firstDay.map(({ fr }) => fr) } }, "Tue");
+
+  test("the first day has 30 different words", () => {
+    const { day } = startDay(WORDS, { wait: 5, progress: {} }, "Mon");
+    equal([day.date, day.words.length, new Set(day.words).size], ["Mon", 30, 30]);
+  });
+
+  test("the next day has ten words from the day before and 30 new ones, all different", () => {
+    const { day } = secondDay(entries(firstDay, mark(true, 5, NOW)));
+    equal([day.words.length, new Set(day.words).size, howMany(firstDay, day.words)], [40, 40, 10]);
+  });
+
+  test("the ten words are picked and placed at random", () => {
+    const progress = entries(firstDay, mark(true, 5, NOW));
+    const back = () => secondDay(progress).day.words.flatMap((fr, i) => howMany(firstDay, [fr]) ? [fr, i] : []);
+    equal(JSON.stringify(back()) === JSON.stringify(back()), false);
+  });
+
+  test("words still missed at the end of the day all come the next day", () => {
+    const missed = firstDay.slice(0, 25);
+    const known = entries(firstDay.slice(25), mark(true, 5, NOW));
+    const { day } = secondDay({ ...known, ...entries(missed, mark(false, 5, NOW)) });
+    equal([day.words.length, howMany(missed, day.words)], [40, 25]);
+  });
+
+  test("words the learner did not get to are still new, not among the ten", () => {
+    const { day } = secondDay(entries(firstDay.slice(0, 4), mark(true, 5, NOW)));
+    equal([day.words.length, howMany(firstDay.slice(0, 4), day.words)], [34, 4]);
+  });
+
+  test("once every word is known, a day still has 40 words", () => {
+    equal(secondDay(entries(WORDS, mark(true, 5, NOW))).day.words.length, 40);
+  });
+
+  test("words of a new day do not wait and are not skipped, but stay known", () => {
+    const entry = { ...mark(true, 1440, NOW), skipped: NOW };
+    const saved = startDay(list, { wait: 5, progress: { a: entry, gone: entry } }, "Mon");
+    equal([saved.wait, saved.progress.a, saved.progress.gone], [5, { known: true }, entry]);
+  });
+
+  test("a day ends at the next midnight", () => {
+    equal(endOfDay(new Date(2026, 11, 31, 23, 59).getTime()), new Date(2027, 0, 1).getTime());
+    equal(endOfDay(new Date(2026, 11, 31).getTime()), new Date(2027, 0, 1).getTime());
+  });
+
+  // Typing
+
+  test("every seventh to tenth card is typed", () => {
+    const gaps = new Set();
+    let left = countDown();
+    for (let card = 1, last = 0; card < 5000; card++, left = countDown(left)) {
+      if (left === 1) { gaps.add(card - last); last = card; }
+    }
+    equal([...gaps].sort((a, b) => a - b), [7, 8, 9, 10]);
+  });
+
+  test("a word to type was met before and is not the last one shown", () => {
+    const progress = { a: mark(true, 5, NOW), b: mark(false, 5, NOW), c: skip(undefined, NOW) };
+    for (let i = 0; i < 50; i++) equal(wordToType(list, progress, list[0]).fr, "b");
+    equal(wordToType(list, {}, undefined), undefined);
+  });
+
+  test("capitals, spaces and curly apostrophes do not matter", () => {
+    equal(isRight("  Le   Miroir ", "le miroir"), true);
+    equal(isRight("l’eau", "l'eau"), true);
+  });
+
+  test("accents, articles and the word itself matter", () => {
+    const wrong = [["noz", "nóż"], ["miroir", "le miroir"], ["la miroir", "le miroir"], ["", "nóż"]];
+    equal(wrong.filter(([typed, answer]) => isRight(typed, answer)), []);
+  });
+
+  test("one of several meanings is enough", () => {
+    equal(["więcej", "bardziej", "więcej, bardziej"].map((typed) => isRight(typed, "więcej, bardziej")),
+      [true, true, true]);
+  });
+
+  test("every word can be typed", () => {
+    equal(WORDS.filter(({ fr, pl }) => !isRight(fr.toUpperCase(), fr) || !isRight(pl.toUpperCase(), pl)), []);
+  });
+
   summary.textContent = failures ? `${failures} failed` : `All ${results.children.length} passed`;
 </script>
 </html>
