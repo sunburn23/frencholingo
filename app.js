@@ -1,6 +1,6 @@
 // Draws the page, handles clicks and saves progress. The rules are in schedule.js.
 
-const STORAGE_KEY = "rue-ulica";
+const STORAGE_KEY = "rue-ulica"; // The app's first name. Changing it would lose everyone's progress.
 const GOODBYE = { fr: "à bientôt", pl: "do zobaczenia", theme: { fr: "Pause", pl: "Przerwa" } };
 
 const LANGUAGE = { fr: "French", pl: "Polish" };

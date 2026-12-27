@@ -1,4 +1,4 @@
-# Rue, ulica
+# Frencholingo
 
 French vocabulary cards with Polish translations. Each day, a train travels from Paris to Warsaw as you
 learn the day's words.
