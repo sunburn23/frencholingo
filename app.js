@@ -65,7 +65,7 @@ function moveOn(entry, direction) {
 
 function answer(known) {
   if (known) cheer();
-  moveOn({ known, marked: Date.now() }, known ? 1 : -1);
+  moveOn(mark(saved.progress[word.fr], known, Date.now()), known ? 1 : -1);
 }
 
 function skipWord(direction) {
@@ -194,10 +194,10 @@ function draw() {
   $("#skipped span").textContent = skippedWord ? `“${skippedWord.fr}” won't come back.` : "";
   $("#notice").textContent = "";
 
-  const done = today.filter((one) => isDone(one, saved.progress)).length;
-  const known = withoutSkipped(WORDS, saved.progress).filter(({ fr }) => saved.progress[fr]?.known).length;
-  $("#counts").textContent = `${done} of ${today.length} today, ${known} known`;
-  $("#train").style.setProperty("--progress", done / (today.length || 1));
+  const numbers = countWords(WORDS, today, saved.progress);
+  for (const name in numbers) $(`#${name}`).textContent = numbers[name];
+  $("#train").style.setProperty("--progress", 1 - numbers.left / (today.length || 1));
+
   if (focused.closest("[hidden]")) $("main :is(input, button):not([hidden], [hidden] *)")?.focus();
 }
 
@@ -216,6 +216,14 @@ $("#missed").addEventListener("click", () => answer(false));
 $("#known").addEventListener("click", () => answer(true));
 $("#skip").addEventListener("click", () => skipWord(-1));
 $("#undo").addEventListener("click", undoSkip);
+
+// Like any tooltip, the numbers close with a click elsewhere or Escape.
+document.addEventListener("pointerdown", (event) => {
+  if (!$("#numbers").contains(event.target)) $("#numbers").open = false;
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") $("#numbers").open = false;
+});
 
 setInterval(() => { if (!word) showNext(); }, 1000); // For when a new day starts.
 showNext();

@@ -20,6 +20,8 @@ It needs a browser from late 2022 or newer; on an iPhone, iOS 16.
   count. If your answer is not exactly the one in the list, you see both and decide.
 - A missed word returns after the rest of the day's words, until you know it. A word you knew is done
   for the day.
+- The dog at the bottom, "Statistics", shows how many words you have learned in total, have left today and
+  failed today. A failed word counts once, even if you know it later that day. Skipped words count in none of them.
 - A dog, picked at random, cheers every time you know a word.
 - Skipping removes a word for good. "Undo" brings it back, until you move on from the next card. Swiping
   a card you have not turned skips it.
@@ -42,8 +44,8 @@ Open `tests.html` after changing the words or the rules. The first line must say
 
 ## Pictures
 
-The dogs come from the "Preppy Dogs" clipart by It Girl Digital, used under licence. Please do not
-reuse them.
+The cheering dogs come from the "Preppy Dogs" clipart by It Girl Digital, used under licence. The dog
+with glasses is a separate drawing. Please do not reuse any of them.
 
 ## Specs
 

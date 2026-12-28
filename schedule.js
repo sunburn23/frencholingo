@@ -1,8 +1,9 @@
 // The day's words, which one comes next, and which cards are typed. Nothing here touches the page or
 // saves anything.
 //
-// `progress` maps a French word to { known, marked, skipped }. `marked` is when the word was last
-// marked, in milliseconds; a new day clears it. A word with `skipped` is gone for good.
+// `progress` maps a French word to { known, marked, failed, skipped }. `marked` is when the word was
+// last marked, in milliseconds, and `failed` whether it was missed that day; a new day clears both. A
+// word with `skipped` is gone for good.
 
 const LEARN_PER_DAY = 30;
 const BACK_PER_DAY = 10; // Words from the day before that come back, on top of the ones to learn.
@@ -44,6 +45,11 @@ function shuffle(words) {
   return mixed;
 }
 
+// A word's entry once the learner has said whether they knew it.
+function mark(entry, known, now) {
+  return { known, marked: now, failed: !known || Boolean(entry?.failed) };
+}
+
 function isDone(word, progress) {
   const { known, marked } = progress[word.fr] ?? {};
   return Boolean(known && marked);
@@ -55,6 +61,16 @@ function nextWord(words, progress) {
   return words
     .filter((word) => !isDone(word, progress))
     .sort((a, b) => marked(a) - marked(b))[0];
+}
+
+// The three numbers in the bubble. Skipped words count in none of them.
+function countWords(words, today, progress) {
+  const remaining = withoutSkipped(today, progress);
+  return {
+    learned: withoutSkipped(words, progress).filter(({ fr }) => progress[fr]?.known).length,
+    left: remaining.filter((word) => !isDone(word, progress)).length,
+    failed: remaining.filter(({ fr }) => progress[fr]?.failed).length,
+  };
 }
 
 // How many cards are left until the next one to type, which is the card at 1.

@@ -11,10 +11,7 @@
 </head>
 <body>
   <header>
-    <div class="bar">
-      <h1>Frencholingo</h1>
-      <p id="counts"></p>
-    </div>
+    <h1>Frencholingo</h1>
 
     <!-- Each day, the train goes from Paris to Warsaw as the day's words become known. -->
     <div class="route" aria-hidden="true">
@@ -76,6 +73,17 @@
     <p id="rest" class="rest">You know all of today's words. Come back tomorrow for the next ones.</p>
     <p id="skipped" class="skipped" role="status"><span></span> <button id="undo" class="quiet">Undo</button></p>
   </main>
+
+  <footer>
+    <details id="numbers" class="numbers">
+      <summary><img src="clever-dog.svg" alt="" width="558" height="614">Statistics</summary>
+      <dl>
+        <div><dt>learned<br> in total</dt><dd id="learned"></dd></div>
+        <div><dt>left<br> today</dt><dd id="left"></dd></div>
+        <div><dt>failed<br> today</dt><dd id="failed"></dd></div>
+      </dl>
+    </details>
+  </footer>
 
   <script src="words.js"></script>
   <script src="schedule.js"></script>

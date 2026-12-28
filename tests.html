@@ -128,8 +128,27 @@
   });
 
   test("a new day opens every word again, and keeps what is known", () => {
-    const saved = startDay(list, { cardsToType: 3, progress: { a: KNOWN, gone: KNOWN } }, "Mon");
+    const progress = { a: { ...KNOWN, failed: true }, gone: KNOWN };
+    const saved = startDay(list, { cardsToType: 3, progress }, "Mon");
     equal([saved.cardsToType, saved.progress.a, saved.progress.gone], [3, { known: true }, KNOWN]);
+  });
+
+  // The three numbers
+
+  test("learned counts every day, left and failed only today", () => {
+    const progress = { a: mark(undefined, true, NOW), b: mark(undefined, false, NOW), old: { known: true } };
+    equal(countWords([...list, { fr: "old" }], list, progress), { learned: 2, left: 2, failed: 1 });
+  });
+
+  test("a word failed twice, then known, counts as failed once", () => {
+    let entry;
+    for (const known of [false, false, true]) entry = mark(entry, known, NOW);
+    equal(countWords(list, list, { a: entry }), { learned: 1, left: 2, failed: 1 });
+  });
+
+  test("a skipped word counts in none of the numbers", () => {
+    const progress = { a: { ...KNOWN, failed: true, skipped: true }, b: { ...MISSED, failed: true, skipped: true } };
+    equal(countWords(list, list, progress), { learned: 0, left: 1, failed: 0 });
   });
 
   // Typing
