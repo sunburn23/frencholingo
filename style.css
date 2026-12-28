@@ -214,7 +214,6 @@ button {
   transition: scale 0.15s;
 }
 button:active { scale: 0.97; }
-button small { display: block; font-size: 0.875rem; font-weight: 400; }
 
 #known { background: var(--light); box-shadow: none; }
 /* The card to type: a field, and "Check" next to it. */
@@ -245,45 +244,10 @@ button small { display: block; font-size: 0.875rem; font-weight: 400; }
 .notice { overflow-wrap: anywhere; }
 .notice:empty { display: none; }
 .rest { min-height: 4rem; font-size: 1.125rem; }
+.skipped { display: flex; align-items: center; justify-content: center; gap: 0.5rem; overflow-wrap: anywhere; }
+.skipped .quiet { flex: none; padding-inline: 0.75rem; text-decoration: underline; text-underline-offset: 0.25em; }
 
-fieldset { min-width: 0; padding: 0; border: 0; }
-legend { padding: 0; font-weight: 600; }
-fieldset p { font-size: 0.9375rem; }
-
-.waits {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-block: 0.5rem 0.6rem;
-  padding: 0.25rem;
-  background: #ddf4e2;
-  border-radius: 2rem;
-}
-/* The pill that slides to the chosen wait. Without :empty, it would also slide on loading. */
-.waits:not(:empty)::before {
-  content: "";
-  position: absolute;
-  inset-block: 0.25rem;
-  left: 0.25rem;
-  width: calc((100% - 0.5rem) / 4);
-  background: #fff;
-  border-radius: 2rem;
-  box-shadow: inset 0 0 0 2px var(--blue);
-  translate: calc(var(--chosen, 0) * 100%);
-  transition: translate 0.3s cubic-bezier(0.3, 0, 0.2, 1);
-}
-.waits label { position: relative; cursor: pointer; }
-.waits input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.waits span {
-  display: block;
-  padding: 0.7rem 0;
-  border-radius: 2rem;
-  font-size: 0.9375rem;
-  text-align: center;
-}
-.waits :checked + span { font-weight: 600; }
-
-:focus-visible, .waits :focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
 .visually-hidden {
   position: absolute;
@@ -304,5 +268,5 @@ fieldset p { font-size: 0.9375rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card, .waits:not(:empty)::before, #train, button { transition: none; }
+  .card, #train, button { transition: none; }
 }

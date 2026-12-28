@@ -1,17 +1,17 @@
 // Draws the page, handles clicks and saves progress. The rules are in schedule.js.
 
-const STORAGE_KEY = "rue-ulica"; // The app's first name. Changing it would lose everyone's progress.
+const STORAGE_KEY = "frencholingo"; // Changing it starts everyone's progress over.
 const GOODBYE = { fr: "à bientôt", pl: "do zobaczenia", theme: { fr: "Pause", pl: "Przerwa" } };
-
 const LANGUAGE = { fr: "French", pl: "Polish" };
 
-let saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? { wait: 5, progress: {} };
+let saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? { progress: {} };
 saved.cardsToType ??= countDown();
-let today; // The words of the day.
-let word; // The word on the card, or undefined when none is due.
+let today; // The words of the day, without the skipped ones.
+let word; // The word on the card, or undefined when none is left today.
 let asked = "fr"; // The language the card asks in, "fr" or "pl".
 let typing = false; // Whether the card asks to type the answer.
 let turned = false; // Whether the answer is showing.
+let skippedWord; // The last word skipped, as long as it can be undone.
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -25,15 +25,20 @@ function openDay() {
     saved = startDay(WORDS, saved, date);
     save();
   }
-  today = saved.day.words.flatMap((fr) => WORDS.find((word) => word.fr === fr) ?? []);
+  const words = saved.day.words.flatMap((fr) => WORDS.find((word) => word.fr === fr) ?? []);
+  today = withoutSkipped(words, saved.progress);
 }
 
 function showNext() {
   openDay();
-  const next = nextWord(today, saved.progress, Date.now());
+  const next = nextWord(today, saved.progress);
   const toType = next && saved.cardsToType === 1 && wordToType(today, saved.progress, word);
-  typing = Boolean(toType);
-  word = toType || next;
+  show(toType || next, Boolean(toType));
+}
+
+function show(nextUp, toType) {
+  word = nextUp;
+  typing = toType;
   asked = word ? shuffle(["fr", "pl"])[0] : "fr";
   turned = false;
   $("#typed").value = "";
@@ -51,6 +56,7 @@ function turn() {
 
 function moveOn(entry, direction) {
   throwCard(direction);
+  skippedWord = entry.skipped && word;
   saved.progress[word.fr] = entry;
   saved.cardsToType = countDown(saved.cardsToType);
   save();
@@ -59,13 +65,20 @@ function moveOn(entry, direction) {
 
 function answer(known) {
   if (known) cheer();
-  moveOn(mark(known, saved.wait, Date.now()), known ? 1 : -1);
+  moveOn({ known, marked: Date.now() }, known ? 1 : -1);
 }
 
 function skipWord(direction) {
-  const before = word;
-  moveOn(skip(saved.progress[word.fr], Date.now()), direction);
-  if (word === before) $("#notice").textContent = "This is the only word to review right now.";
+  moveOn({ ...saved.progress[word.fr], skipped: true }, direction);
+}
+
+function undoSkip() {
+  const back = skippedWord;
+  skippedWord = undefined;
+  delete saved.progress[back.fr].skipped;
+  save();
+  openDay();
+  show(back, false);
 }
 
 // A right answer counts as known at once. For any other, the learner sees the answer and decides.
@@ -176,46 +189,17 @@ function draw() {
   $("#turn").hidden = !word || turned;
   $("#missed").hidden = $("#known").hidden = !turned;
   $("#skip").hidden = !word;
-  const now = Date.now();
-  const returnsToday = (known) => mark(known, saved.wait, now).due < endOfDay(now);
-  $("#missed small").textContent =
-    returnsToday(false) ? `Returns in ${formatWait(saved.wait)}` : "Returns tomorrow";
-  $("#known small").textContent =
-    returnsToday(true) ? `Returns in ${formatWait(saved.wait * KNOWN_FACTOR)}` : "Done for today";
-
-  $("#waits").style.setProperty("--chosen", WAITS.indexOf(saved.wait));
-
-  const isKnown = ({ fr }) => saved.progress[fr]?.known;
-  const knownToday = today.filter((one) => isKnown(one) && saved.progress[one.fr].due).length;
-  const known = WORDS.filter(isKnown).length;
-  $("#counts").textContent = `${knownToday} of ${today.length} today, ${known} known`;
-  $("#train").style.setProperty("--progress", knownToday / today.length);
-
-  $("#notice").textContent = "";
   $("#rest").hidden = Boolean(word);
-  if (!word) {
-    const due = nextDue(today, saved.progress);
-    const done = knownToday === today.length;
-    $("#rest").textContent = [
-      done ? "You know all of today's words." : "Nothing to review right now.",
-      due < endOfDay(now) ? `The next one returns in ${formatWait((due - now) / 60_000)}.` : "New words come tomorrow.",
-    ].join(" ");
-  }
+  $("#skipped").hidden = !skippedWord;
+  $("#skipped span").textContent = skippedWord ? `“${skippedWord.fr}” won't come back.` : "";
+  $("#notice").textContent = "";
 
-  if (focused.closest("[hidden]")) $("#actions :is(input, button):not([hidden], [hidden] *)")?.focus();
+  const done = today.filter((one) => isDone(one, saved.progress)).length;
+  const known = withoutSkipped(WORDS, saved.progress).filter(({ fr }) => saved.progress[fr]?.known).length;
+  $("#counts").textContent = `${done} of ${today.length} today, ${known} known`;
+  $("#train").style.setProperty("--progress", done / (today.length || 1));
+  if (focused.closest("[hidden]")) $("main :is(input, button):not([hidden], [hidden] *)")?.focus();
 }
-
-$("#waits").innerHTML = WAITS.map((wait) => `
-  <label>
-    <input type="radio" name="wait" value="${wait}" ${wait === saved.wait ? "checked" : ""}>
-    <span>${formatWait(wait)}</span>
-  </label>`).join("");
-
-$("#waits").addEventListener("change", (event) => {
-  saved.wait = Number(event.target.value);
-  save();
-  draw();
-});
 
 $("#card").addEventListener("click", () => {
   if (Math.abs(dragged) >= TAP_DISTANCE) return;
@@ -231,6 +215,7 @@ $("#turn").addEventListener("click", turn);
 $("#missed").addEventListener("click", () => answer(false));
 $("#known").addEventListener("click", () => answer(true));
 $("#skip").addEventListener("click", () => skipWord(-1));
+$("#undo").addEventListener("click", undoSkip);
 
-setInterval(() => { if (!word) showNext(); }, 1000);
+setInterval(() => { if (!word) showNext(); }, 1000); // For when a new day starts.
 showNext();

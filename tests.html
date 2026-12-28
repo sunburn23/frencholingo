@@ -12,7 +12,6 @@
 <script src="words.js"></script>
 <script src="schedule.js"></script>
 <script>
-  const MINUTE = 60_000;
   const NOW = 1_000_000_000_000;
   const list = [{ fr: "a" }, { fr: "b" }, { fr: "c" }];
   let failures = 0;
@@ -47,20 +46,13 @@
     equal(all.filter((fr, index) => all.indexOf(fr) !== index), []);
   });
 
-  // Marking
-
-  test("a missed word returns after the chosen wait", () => {
-    equal(mark(false, 5, NOW), { known: false, due: NOW + 5 * MINUTE });
-  });
-
-  test("a known word returns after ten times the chosen wait", () => {
-    equal(mark(true, 5, NOW), { known: true, due: NOW + 50 * MINUTE });
-  });
-
   // Choosing the next word
 
-  test("new words come in list order", () => {
-    equal(nextWord(list, {}, NOW).fr, "a");
+  const KNOWN = { known: true, marked: NOW };
+  const MISSED = { known: false, marked: NOW };
+
+  test("words come in the day's order", () => {
+    equal(nextWord(list, {}).fr, "a");
   });
 
   test("shuffling mixes the subjects without losing a word", () => {
@@ -69,57 +61,24 @@
     equal(new Set(mixed.slice(0, 30).map((word) => word.theme)).size > 3, true);
   });
 
-  test("a due word comes before new words", () => {
-    equal(nextWord(list, { c: mark(false, 1, NOW - 2 * MINUTE) }, NOW).fr, "c");
+  test("a missed word returns after the rest of the day's words", () => {
+    equal(nextWord(list, { a: MISSED }).fr, "b");
+    equal(nextWord(list, { a: MISSED, b: KNOWN, c: KNOWN }).fr, "a");
   });
 
-  test("the word that has waited longest comes first", () => {
-    const progress = {
-      a: { known: false, due: NOW - 1 },
-      b: { known: true, due: NOW - 2 },
-      c: { known: false, due: NOW - 1 },
-    };
-    equal(nextWord(list, progress, NOW).fr, "b");
+  test("the word missed longest ago returns first", () => {
+    const at = (marked) => ({ known: false, marked });
+    equal(nextWord(list, { a: at(NOW + 2), b: at(NOW + 1), c: at(NOW + 3) }).fr, "b");
   });
 
-  test("a word stays away until it is due, then returns", () => {
-    const progress = { a: mark(false, 1, NOW) };
-    equal(nextWord([{ fr: "a" }], progress, NOW + MINUTE - 1), undefined);
-    equal(nextWord([{ fr: "a" }], progress, NOW + MINUTE).fr, "a");
+  test("a word known today does not return, one known on another day does", () => {
+    equal(nextWord(list, { a: KNOWN, b: KNOWN, c: KNOWN }), undefined);
+    equal(nextWord(list, { a: KNOWN, b: { known: true }, c: KNOWN }).fr, "b");
   });
 
-  test("the next due time ignores words no longer in the list", () => {
-    const progress = { a: { due: NOW + 9 }, b: { due: NOW + 5 }, gone: { due: NOW + 1 } };
-    equal(nextDue(list, progress), NOW + 5);
-  });
-
-  // Skipping
-
-  test("skipped words come last, the earliest skipped first", () => {
-    const progress = { a: skip(undefined, NOW - 2), b: skip(undefined, NOW - 1) };
-    equal(nextWord(list, progress, NOW).fr, "c");
-    equal(nextWord(list.slice(0, 2), progress, NOW).fr, "a");
-  });
-
-  test("skipping keeps a word's state, and marking ends the skip", () => {
-    equal(skip({ known: true, due: NOW }, NOW + 1), { known: true, due: NOW, skipped: NOW + 1 });
-    equal("skipped" in mark(true, 1, NOW), false);
-  });
-
-  // Waits
-
-  test("the four waits are 1 minute, 5 minutes, 1 hour and 1 day", () => {
-    equal(WAITS, [1, 5, 60, 1440]);
-    equal(WAITS.map(formatWait), ["1 min", "5 min", "1 hour", "1 day"]);
-  });
-
-  test("the waits for known words read well too", () => {
-    const known = WAITS.map((wait) => formatWait(wait * KNOWN_FACTOR));
-    equal(known, ["10 min", "50 min", "10 hours", "10 days"]);
-  });
-
-  test("a countdown rounds up and ends in seconds", () => {
-    equal([90, 1.5, 0.5].map(formatWait), ["2 hours", "2 min", "30 seconds"]);
+  test("a skipped word is gone", () => {
+    const progress = { a: { skipped: true }, b: { known: true, skipped: true } };
+    equal(withoutSkipped(list, progress), [list[2]]);
   });
 
   // The day's words
@@ -128,49 +87,49 @@
   const howMany = (words, frs) => words.filter(({ fr }) => frs.includes(fr)).length;
   const firstDay = WORDS.slice(0, 30);
   const secondDay = (progress) =>
-    startDay(WORDS, { wait: 5, progress, day: { date: "Mon", words: firstDay.map(({ fr }) => fr) } }, "Tue");
+    startDay(WORDS, { progress, day: { date: "Mon", words: firstDay.map(({ fr }) => fr) } }, "Tue");
 
   test("the first day has 30 different words", () => {
-    const { day } = startDay(WORDS, { wait: 5, progress: {} }, "Mon");
+    const { day } = startDay(WORDS, { progress: {} }, "Mon");
     equal([day.date, day.words.length, new Set(day.words).size], ["Mon", 30, 30]);
   });
 
   test("the next day has ten words from the day before and 30 new ones, all different", () => {
-    const { day } = secondDay(entries(firstDay, mark(true, 5, NOW)));
+    const { day } = secondDay(entries(firstDay, KNOWN));
     equal([day.words.length, new Set(day.words).size, howMany(firstDay, day.words)], [40, 40, 10]);
   });
 
   test("the ten words are picked and placed at random", () => {
-    const progress = entries(firstDay, mark(true, 5, NOW));
+    const progress = entries(firstDay, KNOWN);
     const back = () => secondDay(progress).day.words.flatMap((fr, i) => howMany(firstDay, [fr]) ? [fr, i] : []);
     equal(JSON.stringify(back()) === JSON.stringify(back()), false);
   });
 
   test("words still missed at the end of the day all come the next day", () => {
     const missed = firstDay.slice(0, 25);
-    const known = entries(firstDay.slice(25), mark(true, 5, NOW));
-    const { day } = secondDay({ ...known, ...entries(missed, mark(false, 5, NOW)) });
+    const known = entries(firstDay.slice(25), KNOWN);
+    const { day } = secondDay({ ...known, ...entries(missed, MISSED) });
     equal([day.words.length, howMany(missed, day.words)], [40, 25]);
   });
 
   test("words the learner did not get to are still new, not among the ten", () => {
-    const { day } = secondDay(entries(firstDay.slice(0, 4), mark(true, 5, NOW)));
+    const { day } = secondDay(entries(firstDay.slice(0, 4), KNOWN));
     equal([day.words.length, howMany(firstDay.slice(0, 4), day.words)], [34, 4]);
   });
 
   test("once every word is known, a day still has 40 words", () => {
-    equal(secondDay(entries(WORDS, mark(true, 5, NOW))).day.words.length, 40);
+    equal(secondDay(entries(WORDS, KNOWN)).day.words.length, 40);
   });
 
-  test("words of a new day do not wait and are not skipped, but stay known", () => {
-    const entry = { ...mark(true, 1440, NOW), skipped: NOW };
-    const saved = startDay(list, { wait: 5, progress: { a: entry, gone: entry } }, "Mon");
-    equal([saved.wait, saved.progress.a, saved.progress.gone], [5, { known: true }, entry]);
+  test("skipped words never join a day", () => {
+    const skipped = firstDay.slice(0, 20);
+    const { day } = secondDay({ ...entries(firstDay, KNOWN), ...entries(skipped, { ...KNOWN, skipped: true }) });
+    equal([day.words.length, howMany(skipped, day.words)], [40, 0]);
   });
 
-  test("a day ends at the next midnight", () => {
-    equal(endOfDay(new Date(2026, 11, 31, 23, 59).getTime()), new Date(2027, 0, 1).getTime());
-    equal(endOfDay(new Date(2026, 11, 31).getTime()), new Date(2027, 0, 1).getTime());
+  test("a new day opens every word again, and keeps what is known", () => {
+    const saved = startDay(list, { cardsToType: 3, progress: { a: KNOWN, gone: KNOWN } }, "Mon");
+    equal([saved.cardsToType, saved.progress.a, saved.progress.gone], [3, { known: true }, KNOWN]);
   });
 
   // Typing
@@ -185,7 +144,7 @@
   });
 
   test("a word to type was met before and is not the last one shown", () => {
-    const progress = { a: mark(true, 5, NOW), b: mark(false, 5, NOW), c: skip(undefined, NOW) };
+    const progress = { a: KNOWN, b: MISSED };
     for (let i = 0; i < 50; i++) equal(wordToType(list, progress, list[0]).fr, "b");
     equal(wordToType(list, {}, undefined), undefined);
   });

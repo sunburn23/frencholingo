@@ -69,17 +69,12 @@
         <button class="strong">Check</button>
       </form>
       <button id="turn" class="strong">Show the Polish</button>
-      <button id="missed">I didn't know it <small></small></button>
-      <button id="known">I knew it <small></small></button>
+      <button id="missed">I didn't know it</button>
+      <button id="known">I knew it</button>
       <button id="skip" class="quiet">Skip</button>
     </div>
-    <p id="rest" class="rest"></p>
-
-    <fieldset>
-      <legend>Repeat missed words after</legend>
-      <div id="waits" class="waits"></div>
-      <p>Words you knew wait ten times longer. Each day, ten words from the day before come back.</p>
-    </fieldset>
+    <p id="rest" class="rest">You know all of today's words. Come back tomorrow for the next ones.</p>
+    <p id="skipped" class="skipped" role="status"><span></span> <button id="undo" class="quiet">Undo</button></p>
   </main>
 
   <script src="words.js"></script>

@@ -18,12 +18,12 @@ It needs a browser from late 2022 or newer; on an iPhone, iOS 16.
   at the end of a day are among the next day's 30.
 - Every seven to ten cards, you type the translation of a word you have met. Accents and articles
   count. If your answer is not exactly the one in the list, you see both and decide.
-- A missed word returns after the wait you choose: 1 minute, 5 minutes, 1 hour or 1 day.
-- A word you knew returns after ten times that wait, if the day is not over by then.
+- A missed word returns after the rest of the day's words, until you know it. A word you knew is done
+  for the day.
 - A dog, picked at random, cheers every time you know a word.
-- Skipping sends a word to the end of the list and does not mark it. Swiping a card you have not
-  turned skips it.
-- Words due for review come first, then the rest of the day's words, with all subjects mixed at random.
+- Skipping removes a word for good. "Undo" brings it back, until you move on from the next card. Swiping
+  a card you have not turned skips it.
+- There are 610 words from 27 subjects, mixed at random. Most are at level B1, some at B2, a few at A2.
 
 Progress is saved in the browser you use. Clearing the site's data starts over.
 
@@ -32,7 +32,6 @@ Progress is saved in the browser you use. Clearing the site's data starts over.
 | To change | Edit |
 |-----------|------|
 | The words | `words.js`, one line per word |
-| The waits, or how much longer known words wait | `WAITS` and `KNOWN_FACTOR` in `schedule.js` |
 | How many words a day has, and how many come back | `LEARN_PER_DAY` and `BACK_PER_DAY` in `schedule.js` |
 | How often you type | `CARDS_PER_TYPED` in `schedule.js` |
 | What is on the page and what the buttons do | `index.html` and `app.js` |
