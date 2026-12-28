@@ -151,6 +151,40 @@
     equal(countWords(list, list, progress), { learned: 0, left: 1, failed: 0 });
   });
 
+  // Practicing again
+
+  const allKnown = Object.fromEntries(list.map(({ fr }, i) => [fr, { known: true, marked: NOW + i }]));
+
+  test("practicing brings back the day's words in a new order", () => {
+    const day = startDay(WORDS, { progress: {} }, "Mon").day;
+    const practice = practiceAgain(day, NOW + 9);
+    equal([practice.date, practice.again], ["Mon", NOW + 9]);
+    equal([...practice.words].sort(), [...day.words].sort());
+    equal(JSON.stringify(practice.words) === JSON.stringify(day.words), false);
+  });
+
+  test("while practicing, each word returns once, a missed one until it is known", () => {
+    const again = NOW + 9;
+    const progress = { ...allKnown };
+    const seen = [];
+    for (let now = again + 1, word; (word = nextWord(list, progress, again)); now++) {
+      progress[word.fr] = mark(progress[word.fr], seen.length !== 0, now); // Misses the first card.
+      seen.push(word.fr);
+    }
+    equal(seen, ["a", "b", "c", "a"]);
+  });
+
+  test("while practicing, a missed word counts as failed, and none is left", () => {
+    const progress = { ...allKnown, a: mark(allKnown.a, false, NOW + 10) };
+    equal(countWords(list, list, progress, NOW + 9), { learned: 2, left: 0, failed: 1 });
+  });
+
+  test("a new day ends the practice, and brings back what was missed", () => {
+    const practice = practiceAgain({ date: "Mon", words: ["a", "b", "c"] }, NOW + 9);
+    const { day, progress } = startDay(list, { progress: { ...allKnown, a: MISSED }, day: practice }, "Tue");
+    equal([day.date, day.again, day.words.includes("a"), progress.a], ["Tue", undefined, true, { known: false }]);
+  });
+
   // Typing
 
   test("every seventh to tenth card is typed", () => {
@@ -173,9 +207,47 @@
     equal(isRight("l’eau", "l'eau"), true);
   });
 
-  test("accents, articles and the word itself matter", () => {
+  test("accents, articles and the word itself matter for the exact answer", () => {
     const wrong = [["noz", "nóż"], ["miroir", "le miroir"], ["la miroir", "le miroir"], ["", "nóż"]];
     equal(wrong.filter(([typed, answer]) => isRight(typed, answer)), []);
+  });
+
+  const almost = (typed, answer, others = []) => almostRight(typed, answer, others);
+
+  test("a letter missing, added, wrong or swapped is a typo", () => {
+    const typos = ["le mirroir", "le mroir", "le mitoir", "le mirior", "  Le Mirior "];
+    equal(typos.filter((typed) => almost(typed, "le miroir") !== "le miroir"), []);
+  });
+
+  test("missing accents are typos, even several", () => {
+    const typos = [["noz", "nóż"], ["zolty", "żółty"], ["le coeur", "le cœur"], ["a l'etranger", "à l'étranger"]];
+    equal(typos.filter(([typed, answer]) => almost(typed, answer) !== answer), []);
+  });
+
+  test("one typo is fine for every five letters, not counting the article", () => {
+    const typos = [["le sel", "le sol"], ["le mirrior", "le miroir"], ["la viotrue", "la voiture"]];
+    equal(typos.filter(([typed, answer]) => almost(typed, answer)), []);
+    equal(almost("le ditsributeru", "le distributeur"), "le distributeur");
+  });
+
+  test("a wrong or missing article is not a typo", () => {
+    const wrong = [["la miroir", "le miroir"], ["miroir", "le miroir"], ["une avantage", "un avantage"]];
+    equal(wrong.filter(([typed, answer]) => almost(typed, answer)), []);
+  });
+
+  test("the first letter has to be right, so opposites are not typos", () => {
+    const wrong = [["différent", "indifférent"], ["bezpieczeństwo", "niebezpieczeństwo"], ["", "nóż"]];
+    equal(wrong.filter(([typed, answer]) => almost(typed, answer)), []);
+  });
+
+  test("another word of the vocabulary is not a typo", () => {
+    equal(almost("la douceur", "la douleur", ["la douceur"]), undefined);
+    equal(almost("lek", "lęk", ["lek, lekarstwo"]), undefined);
+  });
+
+  test("with several meanings, the typo shows the one that was typed", () => {
+    equal(almost("bardizej", "więcej, bardziej"), "bardziej");
+    equal(almost("wiecej, bardizej", "więcej, bardziej"), "więcej, bardziej");
   });
 
   test("one of several meanings is enough", () => {

@@ -16,8 +16,11 @@ It needs a browser from late 2022 or newer; on an iPhone, iOS 16.
 - Turn a card, then say whether you knew it, with the buttons or a swipe: right for yes, left for no.
 - Each day has 30 words to learn, plus ten from the day before, picked at random. Words you still miss
   at the end of a day are among the next day's 30.
-- Every seven to ten cards, you type the translation of a word you have met. Accents and articles
-  count. If your answer is not exactly the one in the list, you see both and decide.
+- Once you know all of the day's words, "Keep practicing" brings them back in a new order, as often as you
+  like.
+- Every seven to ten cards, you type the translation of a word you have met. Small typos and missing
+  accents are fine, and you then see the exact spelling. The article and the first letter have to be
+  right. If the app does not accept your answer, you see both and decide.
 - A missed word returns after the rest of the day's words, until you know it. A word you knew is done
   for the day.
 - The dog at the bottom, "Statistics", shows how many words you have learned in total, have left today and
@@ -36,6 +39,7 @@ Progress is saved in the browser you use. Clearing the site's data starts over.
 | The words | `words.js`, one line per word |
 | How many words a day has, and how many come back | `LEARN_PER_DAY` and `BACK_PER_DAY` in `schedule.js` |
 | How often you type | `CARDS_PER_TYPED` in `schedule.js` |
+| How many typos are fine | `LETTERS_PER_TYPO` in `schedule.js` |
 | What is on the page and what the buttons do | `index.html` and `app.js` |
 | The dogs and what they say | `DOGS` and `CHEERS` in `cheer.js`, pictures in `dogs/` |
 | The look | `style.css`; the train is in `index.html`, the hills in `hills.svg` |

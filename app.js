@@ -19,10 +19,13 @@ function save() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
 }
 
+function isNewDay() {
+  return saved.day?.date !== new Date().toDateString();
+}
+
 function openDay() {
-  const date = new Date().toDateString();
-  if (saved.day?.date !== date) {
-    saved = startDay(WORDS, saved, date);
+  if (isNewDay()) {
+    saved = startDay(WORDS, saved, new Date().toDateString());
     save();
   }
   const words = saved.day.words.flatMap((fr) => WORDS.find((word) => word.fr === fr) ?? []);
@@ -31,7 +34,7 @@ function openDay() {
 
 function showNext() {
   openDay();
-  const next = nextWord(today, saved.progress);
+  const next = nextWord(today, saved.progress, saved.day.again);
   const toType = next && saved.cardsToType === 1 && wordToType(today, saved.progress, word);
   show(toType || next, Boolean(toType));
 }
@@ -81,13 +84,27 @@ function undoSkip() {
   show(back, false);
 }
 
-// A right answer counts as known at once. For any other, the learner sees the answer and decides.
+function practice() {
+  skippedWord = undefined;
+  saved.day = practiceAgain(saved.day, Date.now());
+  save();
+  showNext();
+}
+
+// A right answer counts as known at once, typos included. For any other, the learner sees the answer and
+// decides.
 function checkTyped(event) {
   event.preventDefault();
   const typed = $("#typed").value;
-  if (isRight(typed, word[otherLanguage()])) return answer(true);
-  turn();
-  $("#notice").textContent = `Not quite. You typed “${typed.trim()}”.`;
+  const language = otherLanguage();
+  if (isRight(typed, word[language])) return answer(true);
+
+  const meant = almostRight(typed, word[language], WORDS.map((word) => word[language]));
+  if (meant) answer(true);
+  else turn();
+  $("#notice").textContent = meant
+    ? `Right! The exact spelling is “${meant}”.`
+    : `Not quite. You typed “${typed.trim()}”.`;
 }
 
 function otherLanguage() {
@@ -190,11 +207,12 @@ function draw() {
   $("#missed").hidden = $("#known").hidden = !turned;
   $("#skip").hidden = !word;
   $("#rest").hidden = Boolean(word);
+  $("#again").hidden = Boolean(word) || !today.length;
   $("#skipped").hidden = !skippedWord;
   $("#skipped span").textContent = skippedWord ? `“${skippedWord.fr}” won't come back.` : "";
   $("#notice").textContent = "";
 
-  const numbers = countWords(WORDS, today, saved.progress);
+  const numbers = countWords(WORDS, today, saved.progress, saved.day.again);
   for (const name in numbers) $(`#${name}`).textContent = numbers[name];
   $("#train").style.setProperty("--progress", 1 - numbers.left / (today.length || 1));
 
@@ -215,6 +233,7 @@ $("#turn").addEventListener("click", turn);
 $("#missed").addEventListener("click", () => answer(false));
 $("#known").addEventListener("click", () => answer(true));
 $("#skip").addEventListener("click", () => skipWord(-1));
+$("#again").addEventListener("click", practice);
 $("#undo").addEventListener("click", undoSkip);
 
 // Like any tooltip, the numbers close with a click elsewhere or Escape.
@@ -225,5 +244,5 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") $("#numbers").open = false;
 });
 
-setInterval(() => { if (!word) showNext(); }, 1000); // For when a new day starts.
+setInterval(() => { if (!word && isNewDay()) showNext(); }, 1000);
 showNext();

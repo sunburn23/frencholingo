@@ -243,7 +243,7 @@ button:active { scale: 0.97; }
 
 .notice { overflow-wrap: anywhere; }
 .notice:empty { display: none; }
-.rest { min-height: 4rem; font-size: 1.125rem; }
+.rest { font-size: 1.125rem; }
 .skipped { display: flex; align-items: center; justify-content: center; gap: 0.5rem; overflow-wrap: anywhere; }
 .skipped .quiet { flex: none; padding-inline: 0.75rem; text-decoration: underline; text-underline-offset: 0.25em; }
 
