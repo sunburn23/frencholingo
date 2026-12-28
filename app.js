@@ -236,13 +236,5 @@ $("#skip").addEventListener("click", () => skipWord(-1));
 $("#again").addEventListener("click", practice);
 $("#undo").addEventListener("click", undoSkip);
 
-// Like any tooltip, the numbers close with a click elsewhere or Escape.
-document.addEventListener("pointerdown", (event) => {
-  if (!$("#numbers").contains(event.target)) $("#numbers").open = false;
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") $("#numbers").open = false;
-});
-
 setInterval(() => { if (!word && isNewDay()) showNext(); }, 1000);
 showNext();

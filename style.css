@@ -96,7 +96,7 @@ main {
   position: relative;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  height: clamp(10.5rem, 31svh, 17.5rem);
+  height: clamp(10.5rem, 28.5svh, 17.5rem);
 }
 
 /* The dog waits behind the card, cut off just below the card's top edge until it jumps up. */
@@ -247,54 +247,42 @@ button:active { scale: 0.97; }
 .skipped { display: flex; align-items: center; justify-content: center; gap: 0.5rem; overflow-wrap: anywhere; }
 .skipped .quiet { flex: none; padding-inline: 0.75rem; text-decoration: underline; text-underline-offset: 0.25em; }
 
-/* The numbers, in a bubble above the dog */
+/* The numbers, said by the dog on their right */
 
-footer { margin-top: auto; padding: 0 1rem 0.5rem; }
-.numbers { position: relative; width: fit-content; margin-inline: auto; }
-.numbers summary {
-  display: block; /* Without the usual triangle. */
-  border-radius: 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.1;
-  text-align: center;
-  cursor: pointer;
-}
-.numbers summary::-webkit-details-marker { display: none; }
-.numbers img { display: block; width: auto; height: clamp(2.25rem, 6svh, 3.25rem); margin-inline: auto; }
-.numbers dl {
-  position: absolute;
-  bottom: calc(100% + 0.75rem);
-  left: 50%;
+footer {
   display: flex;
-  gap: 1.5rem;
-  padding: 0.9rem 1.5rem 1rem;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: auto;
+  padding: 0 1rem 0.35rem;
+}
+footer h2 { font-size: 0.8125rem; font-weight: 600; line-height: 1.1; text-align: center; }
+footer img { display: block; width: auto; height: clamp(3rem, 9svh, 5rem); margin-inline: auto; }
+footer dl {
+  position: relative;
+  display: flex;
+  gap: clamp(0.75rem, 4vw, 1.25rem);
+  padding: 0.25rem clamp(0.75rem, 4vw, 1.25rem) 0.45rem;
   background: #fff;
   border-radius: 1.25rem;
   box-shadow: var(--lift);
   text-align: center;
   white-space: nowrap;
-  translate: -50%;
 }
-.numbers[open] summary::after {
+footer dl::after {
   content: "";
   position: absolute;
-  bottom: calc(100% + 0.15rem);
-  left: 50%;
-  z-index: 1; /* Above the bubble's shadow. */
+  top: calc(50% - 0.6rem);
+  left: 100%;
   border: 0.6rem solid transparent;
-  border-top-color: #fff;
-  border-bottom: 0;
-  translate: -50%;
+  border-left-color: #fff;
+  border-right: 0;
 }
-.numbers div { display: flex; flex-direction: column-reverse; }
-.numbers dt { font-size: 0.875rem; line-height: 1.25; }
-.numbers dd { margin: 0; font-size: 1.5rem; font-weight: 800; line-height: 1.3; }
-
-@media (orientation: portrait) {
-  .numbers { margin-inline: 0; }
-  .numbers dl { left: 0; translate: 0; }
-}
+footer div { display: flex; flex-direction: column-reverse; }
+footer dt { font-size: 0.8125rem; line-height: 1.2; }
+footer dd { margin: 0; font-size: 1.375rem; font-weight: 800; line-height: 1.25; }
 
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
@@ -312,8 +300,13 @@ footer { margin-top: auto; padding: 0 1rem 0.5rem; }
   header { --ground: 1.5rem; padding-block: 0.5rem; }
   .route { padding-top: 0; }
   .landmark { height: 2.75rem; }
-  main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; margin-top: 0.75rem; }
-  .deck { grid-row: 1 / span 4; }
+  main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    align-items: start;
+    margin-top: 0.5rem;
+  }
+  .deck { grid-row: 1 / span 4; height: 10rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
