@@ -4,12 +4,12 @@
 // `again` is when the learner began to practice the day's words again, if they did. Marks from before that
 // do not count as done any more.
 //
-// `progress` maps a French word to { known, marked, failed, skipped }. `marked` is when the word was
-// last marked, in milliseconds, and `failed` whether it was missed that day; a new day clears both. A
-// word with `skipped` is gone for good.
+// `progress` maps a French word to { known, streak, marked, failed, skipped }. `streak` is how many times
+// in a row the word was known. `marked` is when the word was last marked, in milliseconds, and `failed`
+// whether it was missed that day; a new day clears both. A word with `skipped` is gone for good.
 
-const LEARN_PER_DAY = 30;
-const BACK_PER_DAY = 10; // Words from the day before that come back, on top of the ones to learn.
+const WORDS_PER_DAY = 40; // Fewer in the first days, when few words were met before.
+const NEW_PER_DAY = 7; // The rest of the day's words were met before.
 const CARDS_PER_TYPED = [7, 8, 9, 10]; // One card in this many, at random, is typed.
 const LETTERS_PER_TYPO = 5; // One typo is fine for every five letters.
 
@@ -17,21 +17,33 @@ function withoutSkipped(words, progress) {
   return words.filter((word) => !progress[word.fr]?.skipped);
 }
 
-// Picks the words of a new day: ten from the day before, then thirty of the others, the missed ones
-// first, then new ones, and known ones only when nothing else is left.
-function startDay(words, saved, date) {
-  const before = saved.day?.words ?? [];
-  const known = ({ fr }) => saved.progress[fr]?.known;
-  const available = withoutSkipped(words, saved.progress);
-  const met = available.filter((word) => before.includes(word.fr) && known(word) !== undefined);
-  const back = shuffle(met).slice(0, BACK_PER_DAY);
-  const others = shuffle(available.filter((word) => !back.includes(word)));
-  const toLearn = [false, undefined, true]
-    .flatMap((state) => others.filter((word) => known(word) === state))
-    .slice(0, LEARN_PER_DAY);
-  const today = shuffle([...back, ...toLearn]);
+// How much a word met before needs to come back. Each time in a row it was known halves its weight. Words
+// saved before streaks existed count as known once.
+function weight({ known, streak = 1 }) {
+  return known ? 1 / 2 ** streak : Infinity; // A word still missed always goes first.
+}
 
-  const fresh = Object.fromEntries(today.map((word) => [word.fr, { known: known(word) }]));
+// The words in random order, those with more weight tending to come first (Efraimidis-Spirakis).
+function shuffleByWeight(words, progress) {
+  return shuffle(words)
+    .map((word) => ({ word, rank: -Math.log(1 - Math.random()) / weight(progress[word.fr]) }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ word }) => word);
+}
+
+// Picks the words of a new day: a few new ones, then words met before, by weight.
+function startDay(words, saved, date) {
+  const available = withoutSkipped(words, saved.progress);
+  const isNew = ({ fr }) => saved.progress[fr]?.known === undefined;
+  const newOnes = shuffle(available.filter(isNew)).slice(0, NEW_PER_DAY);
+  const met = available.filter((word) => !isNew(word));
+  const back = shuffleByWeight(met, saved.progress).slice(0, WORDS_PER_DAY - newOnes.length);
+  const today = shuffle([...newOnes, ...back]);
+
+  const fresh = Object.fromEntries(today.map(({ fr }) => {
+    const { known, streak } = saved.progress[fr] ?? {};
+    return [fr, { known, streak }];
+  }));
   return {
     ...saved,
     progress: { ...saved.progress, ...fresh },
@@ -56,7 +68,8 @@ function shuffle(words) {
 
 // A word's entry once the learner has said whether they knew it.
 function mark(entry, known, now) {
-  return { known, marked: now, failed: !known || Boolean(entry?.failed) };
+  const before = entry?.streak ?? (entry?.known ? 1 : 0);
+  return { known, streak: known ? before + 1 : 0, marked: now, failed: !known || Boolean(entry?.failed) };
 }
 
 // When a word was marked, or 0 if that was not today or not since practicing began.

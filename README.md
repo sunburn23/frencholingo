@@ -14,8 +14,10 @@ It needs a browser from late 2022 or newer; on an iPhone, iOS 16.
 
 - A card asks in French (white) or in Polish (blue), picked at random each time.
 - Turn a card, then say whether you knew it, with the buttons or a swipe: right for yes, left for no.
-- Each day has 30 words to learn, plus ten from the day before, picked at random. Words you still miss
-  at the end of a day are among the next day's 30.
+- Each day has seven new words, plus up to 33 you have met before. The first days are shorter: seven
+  words, then up to 14, and so on.
+- Each time in a row you know a word, it becomes half as likely to be picked for a new day. Missing it
+  starts that over. Words you still miss at the end of a day come first the next day.
 - Once you know all of the day's words, "Keep practicing" brings them back in a new order, as often as you
   like.
 - Every seven to ten cards, you type the translation of a word you have met. Small typos and missing
@@ -37,7 +39,8 @@ Progress is saved in the browser you use. Clearing the site's data starts over.
 | To change | Edit |
 |-----------|------|
 | The words | `words.js`, one line per word |
-| How many words a day has, and how many come back | `LEARN_PER_DAY` and `BACK_PER_DAY` in `schedule.js` |
+| How many words a day has, and how many are new | `WORDS_PER_DAY` and `NEW_PER_DAY` in `schedule.js` |
+| How fast known words become rare | `weight` in `schedule.js` |
 | How often you type | `CARDS_PER_TYPED` in `schedule.js` |
 | How many typos are fine | `LETTERS_PER_TYPO` in `schedule.js` |
 | What is on the page and what the buttons do | `index.html` and `app.js` |

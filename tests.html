@@ -89,48 +89,71 @@
   const secondDay = (progress) =>
     startDay(WORDS, { progress, day: { date: "Mon", words: firstDay.map(({ fr }) => fr) } }, "Tue");
 
-  test("the first day has 30 different words", () => {
+  test("the first day has seven different words", () => {
     const { day } = startDay(WORDS, { progress: {} }, "Mon");
-    equal([day.date, day.words.length, new Set(day.words).size], ["Mon", 30, 30]);
+    equal([day.date, day.words.length, new Set(day.words).size], ["Mon", 7, 7]);
   });
 
-  test("the next day has ten words from the day before and 30 new ones, all different", () => {
+  test("while few words were met, all of them come back with seven new ones", () => {
     const { day } = secondDay(entries(firstDay, KNOWN));
-    equal([day.words.length, new Set(day.words).size, howMany(firstDay, day.words)], [40, 40, 10]);
+    equal([day.words.length, new Set(day.words).size, howMany(firstDay, day.words)], [37, 37, 30]);
   });
 
-  test("the ten words are picked and placed at random", () => {
-    const progress = entries(firstDay, KNOWN);
-    const back = () => secondDay(progress).day.words.flatMap((fr, i) => howMany(firstDay, [fr]) ? [fr, i] : []);
-    equal(JSON.stringify(back()) === JSON.stringify(back()), false);
+  test("a day has seven new words and 33 met before, from any day", () => {
+    const met = WORDS.slice(0, 200);
+    const { day } = secondDay(entries(met, KNOWN));
+    equal([day.words.length, new Set(day.words).size, howMany(met, day.words)], [40, 40, 33]);
   });
 
-  test("words still missed at the end of the day all come the next day", () => {
-    const missed = firstDay.slice(0, 25);
-    const known = entries(firstDay.slice(25), KNOWN);
+  test("words still missed all come the next day", () => {
+    const missed = WORDS.slice(0, 25);
+    const known = entries(WORDS.slice(25, 200), KNOWN);
     const { day } = secondDay({ ...known, ...entries(missed, MISSED) });
     equal([day.words.length, howMany(missed, day.words)], [40, 25]);
   });
 
-  test("words the learner did not get to are still new, not among the ten", () => {
-    const { day } = secondDay(entries(firstDay.slice(0, 4), KNOWN));
-    equal([day.words.length, howMany(firstDay.slice(0, 4), day.words)], [34, 4]);
+  test("the more often a word was known, the less often it comes back", () => {
+    const groups = [1, 2, 3, 4].map((streak, i) => ({ streak, words: WORDS.slice(i * 50, i * 50 + 50) }));
+    const progress = Object.assign({}, ...groups.map(({ streak, words }) => entries(words, { ...KNOWN, streak })));
+    const counts = groups.map(() => 0);
+    for (let i = 0; i < 200; i++) {
+      const { day } = secondDay(progress);
+      groups.forEach(({ words }, group) => { counts[group] += howMany(words, day.words); });
+    }
+    equal(counts, [...counts].sort((a, b) => b - a));
+    equal(counts[0] > 3 * counts[3] && counts[3] > 0, true);
   });
 
-  test("once every word is known, a day still has 40 words", () => {
+  test("knowing a word adds to its streak, missing it starts over", () => {
+    const streaks = [];
+    let entry;
+    for (const known of [true, true, false, true]) {
+      entry = mark(entry, known, NOW);
+      streaks.push(entry.streak);
+    }
+    equal(streaks, [1, 2, 0, 1]);
+    equal(mark({ known: true }, true, NOW).streak, 2); // Saved before streaks existed.
+  });
+
+  test("words the learner did not get to are still new", () => {
+    const { day } = secondDay(entries(firstDay.slice(0, 4), KNOWN));
+    equal([day.words.length, howMany(firstDay.slice(0, 4), day.words)], [11, 4]);
+  });
+
+  test("once every word was met, a day still has 40 words", () => {
     equal(secondDay(entries(WORDS, KNOWN)).day.words.length, 40);
   });
 
   test("skipped words never join a day", () => {
     const skipped = firstDay.slice(0, 20);
     const { day } = secondDay({ ...entries(firstDay, KNOWN), ...entries(skipped, { ...KNOWN, skipped: true }) });
-    equal([day.words.length, howMany(skipped, day.words)], [40, 0]);
+    equal([day.words.length, howMany(skipped, day.words)], [17, 0]);
   });
 
   test("a new day opens every word again, and keeps what is known", () => {
-    const progress = { a: { ...KNOWN, failed: true }, gone: KNOWN };
+    const progress = { a: { ...KNOWN, streak: 2, failed: true }, gone: KNOWN };
     const saved = startDay(list, { cardsToType: 3, progress }, "Mon");
-    equal([saved.cardsToType, saved.progress.a, saved.progress.gone], [3, { known: true }, KNOWN]);
+    equal([saved.cardsToType, saved.progress.a, saved.progress.gone], [3, { known: true, streak: 2 }, KNOWN]);
   });
 
   // The three numbers
