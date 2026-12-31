@@ -1,0 +1,83 @@
+/* The card, French on one side and Polish on the other */
+
+.deck {
+  container-type: size;
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: clamp(10.5rem, 28.5svh, 17.5rem);
+}
+
+/* What letting go of the card will do. */
+.deck[data-swipe]:not([data-swipe=""])::after {
+  content: attr(data-swipe);
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  padding: 0.35rem 1.1rem;
+  background: var(--light);
+  border-radius: 1.5rem;
+  color: var(--ink);
+  font-weight: 600;
+  translate: -50%;
+}
+
+.card {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  cursor: pointer;
+  touch-action: pan-y; /* Up and down scrolls the page, sideways moves the card. */
+  user-select: none;
+  -webkit-user-select: none;
+  transform: perspective(75rem) rotateY(0);
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.card.polish-up { transform: perspective(75rem) rotateY(180deg); }
+.card.instant { transition: none; }
+.card + .card { pointer-events: none; } /* The copy that flies away. */
+
+.side {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  min-height: 0;
+  padding: 1.5rem;
+  background: #fff;
+  border-radius: 2rem;
+  box-shadow: var(--lift);
+  text-align: center;
+  backface-visibility: hidden;
+}
+.polish { background: var(--blue); color: #fff; transform: rotateY(180deg); }
+
+.theme {
+  padding: 0.2rem 0.9rem;
+  background: var(--mint);
+  border-radius: 1rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.word {
+  display: grid;
+  place-content: center;
+  padding-bottom: 1rem;
+  font-size: min(13cqi, 20cqb, 4.25rem, 140cqi / var(--longest));
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/* A phone held sideways */
+@media (max-height: 30rem) and (min-width: 35rem) {
+  .deck { grid-row: 1 / span 4; height: 10rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}

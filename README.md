@@ -38,14 +38,31 @@ Progress is saved in the browser you use. Clearing the site's data starts over.
 
 | To change | Edit |
 |-----------|------|
-| The words | `words.js`, one line per word |
-| How many words a day has, and how many are new | `WORDS_PER_DAY` and `NEW_PER_DAY` in `schedule.js` |
-| How fast known words become rare | `weight` in `schedule.js` |
-| How often you type | `CARDS_PER_TYPED` in `schedule.js` |
-| How many typos are fine | `LETTERS_PER_TYPO` in `schedule.js` |
+| The words | `vocabulary/words.js`, one line per word |
+| How many words a day has, and how many are new | `WORDS_PER_DAY` and `NEW_PER_DAY` in `learning/day.js` |
+| How fast known words become rare | `weight` in `learning/day.js` |
+| How often you type | `CARDS_PER_TYPED` in `typing/turns.js` |
+| How many typos are fine | `LETTERS_PER_TYPO` in `typing/spelling.js` |
 | What is on the page and what the buttons do | `index.html` and `app.js` |
-| The dogs and what they say | `DOGS` and `CHEERS` in `cheer.js`, pictures in `dogs/` |
-| The look | `style.css`; the train is in `index.html`, the hills in `hills.svg` |
+| The dogs and what they say | `DOGS` and `CHEERS` in `cheer/cheer.js`, pictures in `cheer/dogs/` |
+| The colors and the layout | `shared/page.css` |
+| The look of one part | the `.css` file in its folder; the train is in `index.html`, the hills in `journey/hills.svg` |
+
+Each folder holds one part of the app, with its rules, its look and its tests:
+
+| Folder | What it holds |
+|--------|---------------|
+| `vocabulary/` | The words |
+| `learning/` | The words of each day, what the learner knows, and saving it |
+| `typing/` | Which cards are typed, and which typos are fine |
+| `card/` | The card and its swipes |
+| `cheer/` | The dogs that cheer |
+| `journey/` | The train from Paris to Warsaw |
+| `statistics/` | The three numbers |
+| `shared/` | What several parts use |
+
+`app.js` connects them. They are plain scripts, not modules, because browsers do not load modules when a
+page is opened as a file. A new file needs a line in `index.html`, and in `tests.html` if it is tested.
 
 Open `tests.html` after changing the words or the rules. The first line must say that all passed.
 

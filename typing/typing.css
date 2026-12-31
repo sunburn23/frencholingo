@@ -1,0 +1,13 @@
+/* The card to type: a field, and "Check" next to it. */
+.typing { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.5rem; flex: 1 0 100%; }
+.typing label { grid-column: 1 / -1; font-weight: 600; }
+.typing button { padding-inline: 1.5rem; }
+#typed {
+  min-width: 0;
+  padding-inline: 1.1rem;
+  background: #fff;
+  border: 2px solid var(--blue);
+  border-radius: 1.25rem;
+  color: inherit;
+  font: 600 1.125rem/1.3 Figtree, "Helvetica Neue", Arial, sans-serif;
+}

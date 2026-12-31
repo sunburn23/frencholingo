@@ -1,0 +1,36 @@
+/* The numbers, said by the dog on their right */
+
+footer {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: auto;
+  padding: 0 1rem 0.35rem;
+}
+footer h2 { font-size: 0.8125rem; font-weight: 600; line-height: 1.1; text-align: center; }
+footer img { display: block; width: auto; height: clamp(3rem, 9svh, 5rem); margin-inline: auto; }
+footer dl {
+  position: relative;
+  display: flex;
+  gap: clamp(0.75rem, 4vw, 1.25rem);
+  padding: 0.25rem clamp(0.75rem, 4vw, 1.25rem) 0.45rem;
+  background: #fff;
+  border-radius: 1.25rem;
+  box-shadow: var(--lift);
+  text-align: center;
+  white-space: nowrap;
+}
+footer dl::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.6rem);
+  left: 100%;
+  border: 0.6rem solid transparent;
+  border-left-color: #fff;
+  border-right: 0;
+}
+footer div { display: flex; flex-direction: column-reverse; }
+footer dt { font-size: 0.8125rem; line-height: 1.2; }
+footer dd { margin: 0; font-size: 1.375rem; font-weight: 800; line-height: 1.25; }

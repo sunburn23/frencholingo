@@ -1,5 +1,4 @@
-// A dog cheers when a word is known. Uses `shuffle` from schedule.js, and `$` and `noMotion` from
-// app.js.
+// A dog cheers when a word is known.
 
 const DOGS = [
   "black-poodle", "greyhound", "pink-poodle", "red-dachshund",
@@ -9,12 +8,12 @@ const CHEERS = ["Bravo !", "Super !", "Génial !", "Bien joué !", "Excellent !"
 
 let dog; // The last one that cheered.
 
-for (const name of DOGS) new Image().src = `dogs/${name}.webp`; // So that none comes up late.
+for (const name of DOGS) new Image().src = `cheer/dogs/${name}.webp`; // So that none comes up late.
 
 // A random dog, but never the same one twice in a row, looks over the card for two seconds.
 function cheer() {
   dog = shuffle(DOGS.filter((name) => name !== dog))[0];
-  $("#dog").src = `dogs/${dog}.webp`;
+  $("#dog").src = `cheer/dogs/${dog}.webp`;
   $("#bubble").textContent = shuffle(CHEERS)[0];
   $("#dog").decode().then(jump, () => {}); // A picture that does not load is no reason to stop.
 }

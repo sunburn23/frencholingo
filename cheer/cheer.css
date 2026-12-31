@@ -1,0 +1,30 @@
+/* The dog waits behind the card, cut off just below the card's top edge until it jumps up. */
+.cheer {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% - 1rem);
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  clip-path: inset(-100vh -100vw 0);
+  pointer-events: none;
+}
+#dog {
+  max-width: 48cqi;
+  max-height: clamp(5.5rem, 22svh, 9.5rem);
+  translate: 0 100%;
+  transform-origin: bottom;
+}
+#bubble {
+  align-self: start;
+  margin-left: 0.25rem;
+  padding: 0.3rem 0.9rem;
+  background: #fff;
+  border-radius: 1.25rem 1.25rem 1.25rem 0.2rem;
+  box-shadow: var(--lift);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  white-space: nowrap;
+  scale: 0;
+  transform-origin: bottom left;
+}

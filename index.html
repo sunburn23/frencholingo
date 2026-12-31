@@ -8,7 +8,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
   <!-- Raise every "?v=" number below with each update, or a browser may mix new files with old ones. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="shared/page.css?v=3">
+  <link rel="stylesheet" href="shared/controls.css?v=3">
+  <link rel="stylesheet" href="journey/journey.css?v=3">
+  <link rel="stylesheet" href="card/card.css?v=3">
+  <link rel="stylesheet" href="cheer/cheer.css?v=3">
+  <link rel="stylesheet" href="typing/typing.css?v=3">
+  <link rel="stylesheet" href="statistics/statistics.css?v=3">
 </head>
 <body>
   <header>
@@ -77,7 +83,7 @@
   </main>
 
   <footer>
-    <h2><img src="clever-dog.svg" alt="" width="558" height="614">Statistics</h2>
+    <h2><img src="statistics/clever-dog.svg" alt="" width="558" height="614">Statistics</h2>
     <dl>
       <div><dt>learned<br> in total</dt><dd id="learned"></dd></div>
       <div><dt>left<br> today</dt><dd id="left"></dd></div>
@@ -85,9 +91,19 @@
     </dl>
   </footer>
 
-  <script src="words.js?v=2"></script>
-  <script src="schedule.js?v=2"></script>
-  <script src="cheer.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="shared/page.js?v=3"></script>
+  <script src="shared/shuffle.js?v=3"></script>
+  <script src="vocabulary/words.js?v=3"></script>
+  <script src="learning/progress.js?v=3"></script>
+  <script src="learning/day.js?v=3"></script>
+  <script src="learning/storage.js?v=3"></script>
+  <script src="typing/turns.js?v=3"></script>
+  <script src="typing/spelling.js?v=3"></script>
+  <script src="card/card.js?v=3"></script>
+  <script src="card/swipe.js?v=3"></script>
+  <script src="cheer/cheer.js?v=3"></script>
+  <script src="journey/journey.js?v=3"></script>
+  <script src="statistics/statistics.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

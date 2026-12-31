@@ -1,0 +1,56 @@
+/* Colors and layout: a train journey on top, one floating card below. */
+
+:root {
+  --blue: #22577a;
+  --teal: #38a3a5;
+  --green: #57cc99;
+  --light: #80ed99;
+  --mint: #c7f9cc;
+  --ink: #17405c;
+  --page: #f5fcf6;
+  --lift: 0 1px 2px rgb(23 64 92 / 0.08), 0 0.75rem 2rem rgb(23 64 92 / 0.16);
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+[hidden] { display: none !important; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.5 Figtree, "Helvetica Neue", Arial, sans-serif;
+}
+
+h1, .route, main { padding-inline: max(1rem, (100% - 34rem) / 2); }
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: -2.75rem;
+  overflow-x: clip; /* Cards fly out on both sides. */
+}
+
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* A phone held sideways: the card on the left, everything else on the right. */
+@media (max-height: 30rem) and (min-width: 35rem) {
+  h1, .route, main { padding-inline: max(1rem, (100% - 52rem) / 2); }
+  main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    align-items: start;
+    margin-top: 0.5rem;
+  }
+}
